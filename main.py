@@ -28,7 +28,7 @@ app = FastAPI(title="Banking Assistant API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8081"],  # Add your Render domain
+    allow_origins=["*"],  # Add your Render domain
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

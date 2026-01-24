@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,24 +8,26 @@ import 'search_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   static bool challengeShownThisSession = false;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   static final List<Color> avatarColors = [
-    Colors.red,
-    Colors.green,
-    Colors.blue,
-    Colors.orange,
-    Colors.purple,
-    Colors.teal,
-    Colors.pink,
-    Colors.indigo,
+    const Color(0xFF1A73E8), // Blue
+    const Color(0xFF0F9D58), // Green
+    const Color(0xFFF4B400), // Yellow
+    const Color(0xFFDB4437), // Red
+    const Color(0xFF7B1FA2), // Purple
+    const Color(0xFFE91E63), // Pink
+    const Color(0xFF00ACC1), // Cyan
+    const Color(0xFFFF6F00), // Orange
   ];
 
-  Color randomColor() {
-    return avatarColors[Random().nextInt(avatarColors.length)];
+  Color getColorForName(String name) {
+    final index = name.codeUnitAt(0) % avatarColors.length;
+    return avatarColors[index];
   }
 
   @override
@@ -50,18 +51,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _appBar(context),
-              _banner(),
-              _quickActions(),
-              _quickChipsRow(),
-              _peopleSection(),
-              _recentTransactions(),
-            ],
-          ),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: _appBar(context)),
+            SliverToBoxAdapter(child: _banner()),
+            SliverToBoxAdapter(child: const SizedBox(height: 24)),
+            SliverToBoxAdapter(child: _quickActions()),
+            SliverToBoxAdapter(child: const SizedBox(height: 24)),
+            SliverToBoxAdapter(child: _businessTools()),
+            SliverToBoxAdapter(child: const SizedBox(height: 32)),
+            SliverToBoxAdapter(child: _peopleSection()),
+            SliverToBoxAdapter(child: const SizedBox(height: 24)),
+            SliverToBoxAdapter(child: _recentTransactions()),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ],
         ),
       ),
     );
@@ -70,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// ---------------------- APP BAR ----------------------
   Widget _appBar(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Row(
         children: [
           Expanded(
@@ -83,18 +86,22 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(30),
+                  color: const Color(0xFFF1F3F4),
+                  borderRadius: BorderRadius.circular(28),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.search, color: Colors.grey),
-                    SizedBox(width: 10),
+                    const Icon(Icons.search,
+                        color: Color(0xFF5F6368), size: 22),
+                    const SizedBox(width: 12),
                     Text(
-                      "Pay anyone on UPI",
-                      style: TextStyle(color: Colors.grey),
+                      "Pay phone number or name",
+                      style: TextStyle(
+                        color: const Color(0xFF5F6368).withOpacity(0.8),
+                        fontSize: 15,
+                      ),
                     ),
                   ],
                 ),
@@ -102,10 +109,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: Colors.deepPurple,
-            child: const Icon(Icons.person, color: Colors.white),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFF1A73E8),
+                  const Color(0xFF1A73E8).withOpacity(0.7),
+                ],
+              ),
+            ),
+            child: const Icon(Icons.person, color: Colors.white, size: 22),
           ),
         ],
       ),
@@ -114,18 +132,57 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// ---------------------- BANNER IMAGE ----------------------
   Widget _banner() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      height: 160,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1A73E8), Color(0xFF4285F4)],
         ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1A73E8).withOpacity(0.2),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
         child: Image.asset(
           'assets/images/banner.jpeg',
-          height: 140,
-          width: double.infinity,
           fit: BoxFit.fill,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              padding: const EdgeInsets.all(20),
+              alignment: Alignment.centerLeft,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Payments made simple',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Pay anyone, anytime',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -134,98 +191,150 @@ class _HomeScreenState extends State<HomeScreen> {
   /// ---------------------- QUICK ACTIONS ----------------------
   Widget _quickActions() {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _action(Icons.qr_code_scanner, "Scan any QR code"),
-          _action(Icons.send, "Pay anyone"),
-          _action(Icons.account_balance, "Bank transfer"),
-          _action(Icons.phone_android, "Mobile Recharge"),
+          _actionButton(
+            icon: Icons.qr_code_scanner_outlined,
+            label: "Scan QR",
+            color: const Color(0xFF1A73E8),
+          ),
+          _actionButton(
+            icon: Icons.person_outline,
+            label: "Pay contact",
+            color: const Color(0xFF0F9D58),
+          ),
+          _actionButton(
+            icon: Icons.account_balance_outlined,
+            label: "Bank",
+            color: const Color(0xFFF4B400),
+          ),
+          _actionButton(
+            icon: Icons.phone_android_outlined,
+            label: "Recharge",
+            color: const Color(0xFFDB4437),
+          ),
         ],
       ),
     );
   }
 
-  Widget _action(IconData icon, String label) {
+  Widget _actionButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
     return Column(
       children: [
         Container(
-          width: 65,
-          height: 65,
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(icon, color: const Color.fromARGB(255, 20, 67, 100)),
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
           width: 56,
           height: 56,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-            textAlign: TextAlign.center,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Icon(icon, color: color, size: 28),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            color: Color(0xFF3C4043),
+            fontWeight: FontWeight.w400,
           ),
         ),
       ],
     );
   }
 
-  /// ---------------------- QUICK CHIPS ----------------------
-  Widget quickChip({
-    required IconData icon,
-    required String title,
-    Color iconColor = Colors.blue,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 25,
-            backgroundColor: Colors.blue.shade50,
-            child: Icon(icon, size: 25, color: iconColor),
+  /// ---------------------- BUSINESS TOOLS ----------------------
+  Widget _businessTools() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Business & Bills',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF3C4043),
+            ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 80,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              _businessChip(
+                icon: Icons.lightbulb_outline,
+                title: "Electricity",
+                color: const Color(0xFFF4B400),
+              ),
+              _businessChip(
+                icon: Icons.credit_card_outlined,
+                title: "Credit card",
+                color: const Color(0xFF1A73E8),
+              ),
+              _businessChip(
+                icon: Icons.directions_car_outlined,
+                title: "Fastag",
+                color: const Color(0xFF0F9D58),
+              ),
+              _businessChip(
+                icon: Icons.subscriptions_outlined,
+                title: "DTH",
+                color: const Color(0xFFDB4437),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _quickChipsRow() {
-    return SizedBox(
-      height: 60,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+  Widget _businessChip({
+    required IconData icon,
+    required String title,
+    required Color color,
+  }) {
+    return Container(
+      width: 140,
+      margin: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE8EAED)),
+      ),
+      child: Row(
         children: [
-          quickChip(icon: Icons.rocket_launch, title: "UPI Lite\nActivate"),
-          quickChip(
-              icon: Icons.emoji_events,
-              title: "Rewards\nNew",
-              iconColor: Colors.orange),
-          quickChip(
-              icon: Icons.account_balance_wallet,
-              title: "UPI ID",
-              iconColor: Colors.green),
-          quickChip(
-              icon: Icons.local_offer,
-              title: "Offers",
-              iconColor: Colors.purple),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: Color(0xFF3C4043),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -234,36 +343,51 @@ class _HomeScreenState extends State<HomeScreen> {
   /// ---------------------- PEOPLE SECTION ----------------------
   Widget _peopleSection() {
     final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
-    print("CURRENT UID: $currentUserId");
-    print("AUTH UID: ${FirebaseAuth.instance.currentUser?.uid}");
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            "People",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            'People',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF3C4043),
+            ),
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 12),
         SizedBox(
           height: 100,
           child: StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance
                 .collection('transactions')
                 .where('userId', isEqualTo: currentUserId)
-                // .orderBy('date', descending: true)
                 .limit(12)
                 .snapshots(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
               }
 
               if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                return const Center(child: Text("No people yet"));
+                return Center(
+                  child: Text(
+                    "No recent contacts",
+                    style: TextStyle(
+                      color: const Color(0xFF5F6368).withOpacity(0.6),
+                      fontSize: 14,
+                    ),
+                  ),
+                );
               }
 
               final docs = snapshot.data!.docs;
@@ -280,29 +404,52 @@ class _HomeScreenState extends State<HomeScreen> {
 
               return ListView.builder(
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: people.length,
                 itemBuilder: (_, i) {
+                  final name = people[i];
+                  final initial = name[0].toUpperCase();
+
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.only(right: 16),
                     child: Column(
                       children: [
-                        CircleAvatar(
-                          radius: 26,
-                          backgroundColor: randomColor(),
-                          child: Text(
-                            people[i][0].toUpperCase(),
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 18),
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                getColorForName(name),
+                                getColorForName(name).withOpacity(0.7),
+                              ],
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         SizedBox(
-                          width: 60,
+                          width: 70,
                           child: Text(
-                            people[i],
+                            name,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF3C4043),
+                            ),
                           ),
                         ),
                       ],
@@ -321,61 +468,170 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _recentTransactions() {
     final String currentUserId = FirebaseAuth.instance.currentUser!.uid;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "Recent transactions",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Recent transactions',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF3C4043),
+            ),
           ),
-          const SizedBox(height: 16),
-          StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('transactions')
-                .where('userId', isEqualTo: currentUserId)
-                // .orderBy('date', descending: true)
-                .limit(12)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
+        ),
+        const SizedBox(height: 8),
+        StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('transactions')
+              .where('userId', isEqualTo: currentUserId)
+              .limit(10)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
+            }
 
-              final docs = snapshot.data!.docs;
-              if (docs.isEmpty) return const Text("No transactions yet");
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(32),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 48,
+                        color: const Color(0xFF5F6368).withOpacity(0.4),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        "No transactions yet",
+                        style: TextStyle(
+                          color: const Color(0xFF5F6368).withOpacity(0.6),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
 
-              return Column(
-                children: docs.map((doc) {
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: randomColor(),
-                      child: Text(
-                        doc['receiver'][0],
-                        style: const TextStyle(color: Colors.white),
+            final docs = snapshot.data!.docs;
+
+            return Column(
+              children: docs.map((doc) {
+                final name = doc['receiver'] ?? 'Unknown';
+                final initial = name[0].toUpperCase();
+                final amount = doc['amount'] ?? 0;
+                final date = doc['date'] as Timestamp?;
+
+                return Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: const Color(0xFFE8EAED).withOpacity(0.5),
+                        width: 1,
                       ),
                     ),
-                    title: Text(doc['receiver']),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    leading: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            getColorForName(name),
+                            getColorForName(name).withOpacity(0.7),
+                          ],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        color: Color(0xFF3C4043),
+                      ),
+                    ),
                     subtitle: Text(
-                      doc['date'] != null
-                          ? (doc['date'] as Timestamp)
-                              .toDate()
-                              .toString()
-                              .substring(0, 16)
-                          : "Processing…",
+                      date != null
+                          ? _formatDate(date.toDate())
+                          : "Processing...",
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: const Color(0xFF5F6368).withOpacity(0.8),
+                      ),
                     ),
                     trailing: Text(
-                      "₹${doc['amount']}",
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      "- ₹$amount",
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF3C4043),
+                      ),
                     ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-        ],
-      ),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+      ],
     );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final transactionDate = DateTime(date.year, date.month, date.day);
+
+    if (transactionDate == today) {
+      return 'Today';
+    } else if (transactionDate == yesterday) {
+      return 'Yesterday';
+    } else {
+      final months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
+      ];
+      return '${date.day} ${months[date.month - 1]}';
+    }
   }
 }

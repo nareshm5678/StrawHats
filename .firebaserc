@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "upi": "g-pay-f7159",
+    "gpay": "spendception"
+  },
+  "targets": {},
+  "etags": {}
+}

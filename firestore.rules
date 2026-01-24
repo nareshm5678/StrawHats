@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isRequestUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasUserId(data) {
+      return data.keys().hasAny(['userId']);
+    }
+
+    function isResourceOwner() {
+      return isSignedIn() && hasUserId(resource.data) && resource.data.userId == request.auth.uid;
+    }
+
+    function isRequestOwner() {
+      return isSignedIn() && hasUserId(request.resource.data) && request.resource.data.userId == request.auth.uid;
+    }
+
+    function userIdUnchanged() {
+      return !hasUserId(resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+
+    match /budgets/{userId} {
+      allow read: if isRequestUser(userId);
+      allow create, update: if isRequestUser(userId);
+      allow delete: if isRequestUser(userId);
+    }
+
+    match /users/{userId} {
+      allow read: if isRequestUser(userId);
+      allow create, update: if isRequestUser(userId);
+      allow delete: if isRequestUser(userId);
+    }
+
+    match /transactions/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+
+    match /merchantMappings/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+
+    match /manualExpenses/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+
+    match /nudges/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+
+    match /reports/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+
+    match /challenges/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+
+    match /wrapped_summary/{docId} {
+      allow read: if isResourceOwner();
+      allow create: if isRequestOwner();
+      allow update: if (isResourceOwner() || (!hasUserId(resource.data) && isRequestOwner())) && userIdUnchanged();
+      allow delete: if isResourceOwner();
+    }
+  }
+}

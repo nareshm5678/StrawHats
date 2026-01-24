@@ -12,6 +12,8 @@ import firebase_admin
 from firebase_admin import credentials, firestore, auth
 import json
 
+from agent import create_agent, chat
+from crafter import create_agent as create_crafter_agent, chat as crafter_chat
 import joblib
 import pandas as pd
 import sklearn
@@ -290,6 +292,85 @@ def list_nudges(limit: int = 10, uid: str = Depends(get_uid)):
         out.append(item)
 
     return {"count": len(out), "nudges": out}
+
+
+def budget_impact_percent(predicted_weekly_amount: float, monthly_budget: float) -> tuple:
+    """Calculate estimated monthly spend and impact percentage on budget."""
+    monthly_est = predicted_weekly_amount * 4.345
+    impact_percent = (monthly_est / monthly_budget) * 100 if monthly_budget > 0 else 0
+    return monthly_est, impact_percent
+
+
+
+@app.post("/predict-weekly-spend")
+def predict_weekly_spend(payload: WeeklySpendPredictionRequest, uid: str = Depends(get_uid)):
+    try:
+        # Load pre-trained model
+        model = joblib.load("weekly_spend_model.pkl")
+        
+        # Prepare input data
+        input_data = pd.DataFrame([{
+            "no_of_weeks": payload.no_of_weeks,
+            "weeks_total_amount": payload.weeks_total_amount,
+            "weeks_micro_amount": payload.weeks_micro_amount,
+            "weeks_highest_amount": payload.weeks_highest_amount,
+            "weeks_top_category": payload.weeks_top_category
+        }])
+        
+        # Predict next week spend
+        predicted_amount = float(model.predict(input_data)[0])
+        
+        # Get user's monthly budget
+        budget_doc = db.collection("budgets").document(uid).get()
+        monthly_budget = budget_doc.to_dict().get("monthlyBudget", 0) if budget_doc.exists else 0
+        
+        # Calculate impact
+        monthly_est, impact_percent = budget_impact_percent(predicted_amount, monthly_budget)
+        
+        return {
+            "predicted_weekly_spend": round(predicted_amount, 2),
+            "estimated_monthly_spend": round(monthly_est, 2),
+            "monthly_budget": monthly_budget,
+            "budget_impact_percent": round(impact_percent, 2)
+        }
+    except FileNotFoundError:
+        raise HTTPException(status_code=500, detail="Model file not found: weekly_spend_model.pkl")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+agent = create_agent()
+crafter_agent = create_crafter_agent()
+
+
+@app.post("/chat")
+def chat_endpoint(payload: ChatMessage, uid: str = Depends(get_uid)):
+    try:
+        response = chat(agent, uid, payload.message)
+        return {"message": response}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+
+
+@app.post("/craft-nudge")
+def craft_nudge(payload: NudgeCrafterRequest, uid: str = Depends(get_uid)):
+    try:
+        prompt = f"Craft a {payload.nudge_type} nudge for a payment of ₹{payload.amount}"
+        if payload.description:
+            prompt += f". Context: {payload.description}"
+        
+        message = crafter_chat(crafter_agent, uid, prompt)
+        return {"message": message}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+
+
 
 
 

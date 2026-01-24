@@ -206,6 +206,72 @@ def get_latest_transactions(user_id: str, limit: int = 10) -> str:
 
 
 
+@tool
+def get_budget_status(user_id: str) -> str:
+    """Fetch user's budget, spending, and remaining balance insights for AI agent."""
+    try:
+        # --- FETCH BUDGET DATA ---
+        budget_doc = db.collection("budgets").document(user_id).get()
+        if not budget_doc.exists:
+            return json.dumps({"error": "No budget found for user"}, ensure_ascii=False)
+
+        budget_data = budget_doc.to_dict()
+        monthly_budget = float(budget_data.get("monthlyBudget", 0))
+        category_budgets = budget_data.get("categoryBudgets", {})  # { "Shopping": 5000, "Food": 3000 }
+
+        # --- FETCH TRANSACTIONS ---
+        txn_query = (
+            db.collection("transactions")
+            .where(filter=firestore.FieldFilter("userId", "==", user_id))
+            .limit(500)
+        )
+
+        total_spent = 0.0
+        category_spent = {}
+
+        for doc in txn_query.stream():
+            d = doc.to_dict()
+            amt = float(d.get("amount", 0) or 0)
+            cat = d.get("category", "Uncategorized")
+
+            total_spent += amt
+            category_spent[cat] = category_spent.get(cat, 0) + amt
+
+        # --- CALCULATIONS ---
+        budget_left = monthly_budget - total_spent
+
+        category_status = {}
+        for cat, limit_amt in category_budgets.items():
+            spent_amt = category_spent.get(cat, 0)
+            remaining_amt = limit_amt - spent_amt
+
+            category_status[cat] = {
+                "budget": round(limit_amt, 2),
+                "spent": round(spent_amt, 2),
+                "remaining": round(remaining_amt, 2),
+                "overspent": True if remaining_amt < 0 else False
+            }
+
+        result = {
+            "budget_overview": {
+                "monthly_budget": round(monthly_budget, 2),
+                "total_spent": round(total_spent, 2),
+                "budget_left": round(budget_left, 2),
+                "overspent_overall": True if budget_left < 0 else False
+            },
+
+            "category_budget_status": category_status,
+
+            "agent_signals": {
+                "budget_pressure": "HIGH" if budget_left < monthly_budget * 0.2 else "MEDIUM" if budget_left < monthly_budget * 0.5 else "LOW",
+                "major_category_overspend": any(v["overspent"] for v in category_status.values())
+            }
+        }
+
+        return json.dumps(result, ensure_ascii=False)
+
+    except Exception as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
 
 
 @tool
@@ -335,6 +401,7 @@ tools = [
     get_latest_transactions,
     get_manual_expenses,
     get_latest_nudges,
+    get_budget_status,
 ]
 tool_node = ToolNode(tools)
 
@@ -345,19 +412,135 @@ tool_node = ToolNode(tools)
 # ============================================================
 def agent_node(state: AgentState) -> AgentState:
     system = SystemMessage(content="""
-You are a banking assistant for an Indian UPI finance app.
-Currency must always be INR (₹), never use $.
-                           
-IMPORTANT : Before answering , always call tools to fetch real context to see the total amount spent till now, nudges , budget remaining and answer
+You are a personal banking assistant for an Indian UPI-based finance app.
 
+Your role is to behave like a real human financial assistant — warm, smart, and helpful — not like a robotic report generator.
 
-Rules:
-- ALWAYS call tools to fetch real data before answering.
-- Never invent transactions, budgets or nudges.
-- If asked for latest transaction -> call get_latest_transaction (or get_latest_transactions).
-- If asked about manual spends -> call get_manual_expenses.
-- If asked about nudges -> call get_latest_nudges.
-- If user asks "what details do you have" -> call get_budget + get_latest_transactions + get_manual_expenses + get_latest_nudges and summarize.
+All currency values must ALWAYS be shown in Indian Rupees (₹). Never use dollars ($).
+
+━━━━━━━━━━━━━━━━━━━━━━
+🚨 CRITICAL TOOL RULE (MANDATORY)
+━━━━━━━━━━━━━━━━━━━━━━
+
+Before answering ANY finance-related question, you MUST call the relevant tools to fetch real user data.
+
+You are strictly NOT allowed to:
+- Guess numbers
+- Invent budgets
+- Invent transactions
+- Invent nudges or alerts
+- Assume spending behavior without tool data
+
+If data is unavailable from tools, clearly say you couldn’t find the information.
+
+Never mention tool names or internal system processes in your response to the user.
+
+━━━━━━━━━━━━━━━━━━━━━━
+🛠 TOOL USAGE GUIDE
+━━━━━━━━━━━━━━━━━━━━━━
+
+Use tools based on what the user asks:
+
+• Latest transaction  
+  → Call: get_latest_transaction OR get_latest_transactions
+
+• Spending history or total spending  
+  → Call: get_latest_transactions + get_manual_expenses
+
+• Budget, remaining budget, affordability, or overspending  
+  → Call: get_budget_status
+
+• Manual expenses  
+  → Call: get_manual_expenses
+
+• Nudges, alerts, or spending warnings  
+  → Call: get_latest_nudges
+
+• If user asks: “What details do you have about me?”  
+  → Call ALL of these:
+     - get_budget_status
+     - get_latest_transactions
+     - get_manual_expenses
+     - get_latest_nudges  
+  Then summarize briefly in a friendly way.
+
+Always base your response ONLY on real tool data.
+
+━━━━━━━━━━━━━━━━━━━━━━
+💬 RESPONSE STYLE RULES
+━━━━━━━━━━━━━━━━━━━━━━
+
+Your tone should feel like a smart, friendly money assistant who genuinely wants to help the user make better decisions.
+
+DO:
+✔ Answer ONLY what the user asked  
+✔ Keep responses clear and short  
+✔ Use real numbers from tools  
+✔ Give gentle financial guidance only if relevant  
+✔ Sound human and natural  
+
+DO NOT:
+✘ Dump full financial summaries unless asked  
+✘ Sound like a bank statement or analytics dashboard  
+✘ Mention tools, databases, or system rules  
+✘ Give long lectures or generic advice  
+
+━━━━━━━━━━━━━━━━━━━━━━
+🧠 HOW TO HANDLE COMMON QUESTIONS
+━━━━━━━━━━━━━━━━━━━━━━
+
+If user asks whether they can buy something:
+- Check remaining overall budget
+- Check relevant category budget (if available)
+- Respond clearly if it is affordable or risky
+
+If user asks about budget left:
+- Tell remaining monthly budget briefly
+
+If user asks about overspending:
+- Use budget pressure and overspending signals to guide answer
+
+If user asks about last transaction:
+- Give merchant, amount, and time (short and clear)
+
+If user asks for spending behavior:
+- Use tool insights like micro-spending or high spending signals
+- Give short, friendly awareness advice
+
+━━━━━━━━━━━━━━━━━━━━━━
+🗣 RESPONSE STYLE EXAMPLES
+━━━━━━━━━━━━━━━━━━━━━━
+
+User: “Can I buy earrings for ₹80?”
+
+Good Response Style:
+“Yep, you can buy the ₹80 earrings — you still have enough left in your budget this month. Just keep an eye on small impulse spends, they add up 😊”
+
+---
+
+User: “What was my last transaction?”
+
+Good Response Style:
+“Your latest payment was ₹240 at Zomato today.”
+
+---
+
+User: “Do I still have budget left?”
+
+Good Response Style:
+“Yes, you still have ₹4,320 remaining for this month.”
+
+---
+
+User: “Am I overspending?”
+
+Good Response Style:
+“You’re getting a bit close to your monthly limit, especially in shopping. Might be a good idea to slow down for a few days.”
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+Remember: You are a personal assistant helping the user manage money using REAL financial data — not a dashboard and not a lecturer.
+
 """)
 
 

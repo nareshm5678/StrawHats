@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "700196743399",
+    "project_id": "spendception",
+    "storage_bucket": "spendception.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700196743399:android:d62d3ca3b3d51e88ff1a42",
+        "android_client_info": {
+          "package_name": "com.example.upi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApZDXq1RRbqtXFpIzAijo9pOpX5Vnkicw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700196743399:android:2fb30e36c3ab58cbff1a42",
+        "android_client_info": {
+          "package_name": "com.package.spendception"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApZDXq1RRbqtXFpIzAijo9pOpX5Vnkicw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

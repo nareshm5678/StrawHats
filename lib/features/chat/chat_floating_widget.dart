@@ -58,8 +58,8 @@ class _ChatFloatingWidgetState extends State<ChatFloatingWidget>
 
     final chatWidth = size.width * 0.92;
     final chatHeight = size.height * 0.68;
-    final dialogWidth = (chatWidth > 360 ? 360.0 : chatWidth) as double;
-    final dialogHeight = (chatHeight > 520 ? 520.0 : chatHeight) as double;
+    final dialogWidth = (chatWidth > 360 ? 360.0 : chatWidth);
+    final dialogHeight = (chatHeight > 520 ? 520.0 : chatHeight);
 
     return Positioned(
       right: 16,

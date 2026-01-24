@@ -190,7 +190,7 @@ class BudgetConfig {
       'enableGhostMoney': enableGhostMoney,
       'enableSpendingWrapped': enableSpendingWrapped,
       'microCategories': microCategories.map((rule) => rule.toMap()).toList(),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'createdAt': Timestamp.fromDate(updatedAt),
     };
   }
 
@@ -200,6 +200,8 @@ class BudgetConfig {
         .whereType<Map<String, dynamic>>()
         .map(MicroCategoryRule.fromMap)
         .toList();
+    final createdOrUpdated =
+        (data['createdAt'] as Timestamp?) ?? (data['updatedAt'] as Timestamp?);
     return BudgetConfig(
       userId: data['userId'] as String? ?? doc.id,
       monthlyBudget: (data['monthlyBudget'] as num?)?.toDouble() ?? 0,
@@ -220,7 +222,7 @@ class BudgetConfig {
       enableGhostMoney: data['enableGhostMoney'] as bool? ?? false,
       enableSpendingWrapped: data['enableSpendingWrapped'] as bool? ?? true,
       microCategories: microData,
-      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: createdOrUpdated?.toDate() ?? DateTime.now(),
     );
   }
 

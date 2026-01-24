@@ -26,7 +26,7 @@ class PaymentSheet extends StatefulWidget {
 class _PaymentSheetState extends State<PaymentSheet>
     with TickerProviderStateMixin {
   bool _isProcessing = false;
-  bool _showNudges = true;
+  final bool _showNudges = true;
   late AnimationController _pulseController;
   late AnimationController _slideController;
   late Animation<double> _pulseAnimation;
@@ -288,7 +288,7 @@ class _PaymentSheetState extends State<PaymentSheet>
           ],
         ),
         const SizedBox(height: 12),
-        ...nudges.map((nudge) => _buildNudgeCard(nudge)).toList(),
+        ...nudges.map((nudge) => _buildNudgeCard(nudge)),
       ],
     );
   }

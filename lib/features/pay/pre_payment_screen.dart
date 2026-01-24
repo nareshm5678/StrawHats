@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:spendception/app/bootstrap.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/formatters.dart';
 import '../../core/merchant_key.dart';
+import '../../core/rich_nudge_service.dart';
 import '../../data/models/budget_config.dart';
 import '../../data/models/merchant_mapping.dart';
 import '../../data/models/spend_category.dart';
 import '../../data/models/spend_transaction.dart';
+import '../../widgets/indian_cash_flyout.dart';
 import 'models/payment_intent.dart';
 import 'pin_payment_screen.dart';
 import 'payment_complete_screen.dart';
@@ -32,6 +36,8 @@ class _PrePaymentScreenState extends State<PrePaymentScreen>
   MerchantMapping? _existingMapping;
   List<SpendTransaction> _recentTransactions = [];
   BudgetConfig? _budgetConfig;
+  bool _showCashFlyout = false;
+  Timer? _cashFlyoutTimer;
 
   @override
   void initState() {
@@ -40,6 +46,12 @@ class _PrePaymentScreenState extends State<PrePaymentScreen>
       vsync: this,
       duration: const Duration(seconds: 3),
     )..forward();
+    _showCashFlyout = widget.intent.amount >= 500;
+    if (_showCashFlyout) {
+      _cashFlyoutTimer = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override
@@ -48,6 +60,13 @@ class _PrePaymentScreenState extends State<PrePaymentScreen>
     if (_loading) {
       _loadContext();
     }
+  }
+
+  @override
+  void dispose() {
+    _cashFlyoutTimer?.cancel();
+    _cooldownController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadContext() async {
@@ -110,12 +129,6 @@ class _PrePaymentScreenState extends State<PrePaymentScreen>
   }
 
   @override
-  void dispose() {
-    _cooldownController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final bootstrap = AppScope.of(context);
     final categories = bootstrap.categoriesRepository.categories;
@@ -132,93 +145,106 @@ class _PrePaymentScreenState extends State<PrePaymentScreen>
       appBar: AppBar(
         title: const Text('Pause & reflect'),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(widget.intent.merchantName,
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                Text(
-                  formatCurrency(widget.intent.amount),
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: categories
-                      .map(
-                        (category) => ChoiceChip(
-                          label: Text(category.label),
-                          selected: category.id == selectedCategory.id,
-                          onSelected: (_) {
-                            setState(() => _selectedCategory = category);
+      body: Stack(
+        children: [
+          _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Text(widget.intent.merchantName,
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 12),
+                    Text(
+                      formatCurrency(widget.intent.amount),
+                      style: Theme.of(context).textTheme.headlineLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: categories
+                          .map(
+                            (category) => ChoiceChip(
+                              label: Text(category.label),
+                              selected: category.id == selectedCategory.id,
+                              onSelected: (_) {
+                                setState(() => _selectedCategory = category);
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    if (insightLines.isNotEmpty)
+                      _InsightCard(lines: insightLines)
+                    else
+                      const _InsightCard(lines: ['Quiet moment before the tap.']),
+                    if (showGhostMoney) ...[
+                      const SizedBox(height: 12),
+                      _GhostMoneyCard(
+                        amount: widget.intent.amount,
+                        breakdown: ghostMoneyBreakdown,
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    _TimeCostLine(amount: widget.intent.amount),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Switch(
+                          value: _rememberMapping,
+                          onChanged: (value) {
+                            setState(() => _rememberMapping = value);
                           },
                         ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 16),
-                if (insightLines.isNotEmpty)
-                  _InsightCard(lines: insightLines)
-                else
-                  const _InsightCard(lines: ['Quiet moment before the tap.']),
-                if (showGhostMoney) ...[
-                  const SizedBox(height: 12),
-                  _GhostMoneyCard(
-                    amount: widget.intent.amount,
-                    breakdown: ghostMoneyBreakdown,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                _TimeCostLine(amount: widget.intent.amount),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Switch(
-                      value: _rememberMapping,
-                      onChanged: (value) {
-                        setState(() => _rememberMapping = value);
-                      },
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text('Remember this category for next time'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text('Remember this category for next time'),
+                    const SizedBox(height: 12),
+                    if (showCooldown) _SoftCooldown(controller: _cooldownController),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Edit'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextButton(
+                            onPressed: _saving ? null : _saveForLater,
+                            child: const Text('Save for later'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (showCooldown) _SoftCooldown(controller: _cooldownController),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Edit'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextButton(
-                        onPressed: _saving ? null : _saveForLater,
-                        child: const Text('Save for later'),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _saving ? null : _proceed,
+                        child: const Text('Enter PIN to Pay'),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _saving ? null : _continueToGateway,
-                    child: const Text('Enter PIN to Pay'),
-                  ),
-                ),
-              ],
+          if (_showCashFlyout)
+            IndianCashFlyout(
+              amount: widget.intent.amount,
+              onTap: () {
+                setState(() {
+                  _showCashFlyout = false;
+                });
+              },
             ),
+        ],
+      ),
     );
   }
 
@@ -295,8 +321,41 @@ class _PrePaymentScreenState extends State<PrePaymentScreen>
     Navigator.pop(context);
   }
 
-  Future<void> _continueToGateway() async {
+  Future<void> _proceed() async {
+    if (_saving) return;
     setState(() => _saving = true);
+
+    final bootstrap = AppScope.of(context);
+    final merchantKey = normalizeMerchantKey(widget.intent.merchantName);
+
+    final result = await RichNudgeService.checkAndShowNudges(
+      context: context,
+      amount: widget.intent.amount,
+      receiver: widget.intent.merchantName,
+      userId: bootstrap.userId,
+      budgetConfig: _budgetConfig,
+      recentTransactions: _recentTransactions,
+      merchantKey: merchantKey,
+      forceBigPayment: true,
+      forceMonthlyBudget: true,
+      forceDuplicate: true,
+      forceMicroSpend: true,
+    );
+
+    if (!mounted) return;
+
+    if (!result.proceed) {
+      setState(() => _saving = false);
+      return;
+    }
+
+    await _continueToGateway();
+  }
+
+  Future<void> _continueToGateway() async {
+    if (!_saving) {
+      setState(() => _saving = true);
+    }
     final bootstrap = AppScope.of(context);
     await _persistMappingIfNeeded(bootstrap);
 
@@ -362,40 +421,341 @@ class _DenominationCount {
   final int count;
 }
 
-class _GhostMoneyCard extends StatelessWidget {
+class _GhostMoneyCard extends StatefulWidget {
   const _GhostMoneyCard({required this.amount, required this.breakdown});
 
   final double amount;
   final List<_DenominationCount> breakdown;
 
   @override
+  State<_GhostMoneyCard> createState() => _GhostMoneyCardState();
+}
+
+class _GhostMoneyCardState extends State<_GhostMoneyCard>
+    with TickerProviderStateMixin {
+  final List<_FlyingNote> _flyingNotes = [];
+  bool _isDispensing = false;
+  Timer? _timer;
+  double _noteStageWidth = 300;
+  double _noteStageHeight = 160;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 350), _dispense);
+  }
+
+  @override
+  void didUpdateWidget(covariant _GhostMoneyCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.amount != widget.amount ||
+        oldWidget.breakdown.length != widget.breakdown.length) {
+      _timer?.cancel();
+      _timer = Timer(const Duration(milliseconds: 250), _dispense);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _dispense() {
+    if (!mounted) return;
+    if (_isDispensing) return;
+
+    final values = <int>[];
+    for (final item in widget.breakdown) {
+      for (var i = 0; i < item.count; i++) {
+        values.add(item.denomination);
+      }
+    }
+
+    values.sort((a, b) => b.compareTo(a));
+    final capped = values.take(14).toList(growable: false);
+    if (capped.isEmpty) return;
+
+    setState(() {
+      _isDispensing = true;
+      _flyingNotes.clear();
+    });
+
+    var idx = 0;
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 170), (_) {
+      if (!mounted) return;
+      if (idx >= capped.length) {
+        _timer?.cancel();
+        setState(() => _isDispensing = false);
+        return;
+      }
+
+      final offset = ((idx % 3) - 1) * 18.0;
+      setState(() {
+        _flyingNotes.add(
+          _FlyingNote(
+            value: capped[idx],
+            key: UniqueKey(),
+            offset: offset,
+          ),
+        );
+      });
+
+      idx++;
+    });
+  }
+
+  Color _noteColor(int value) {
+    switch (value) {
+      case 2000:
+        return const Color(0xFFD32F2F);
+      case 500:
+        return const Color(0xFF5D4037);
+      case 200:
+        return const Color(0xFF1976D2);
+      case 100:
+        return const Color(0xFF388E3C);
+      case 50:
+        return const Color(0xFF7B1FA2);
+      case 20:
+        return const Color(0xFFF57C00);
+      case 10:
+        return const Color(0xFF455A64);
+      case 5:
+        return const Color(0xFF00695C);
+      case 2:
+        return const Color(0xFF616161);
+      default:
+        return const Color(0xFF37474F);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final summary = breakdown
+    final theme = Theme.of(context);
+    final summary = widget.breakdown
         .map((item) => '${item.count}×₹${item.denomination}')
         .join(' + ');
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Ghost money',
-                style: Theme.of(context).textTheme.labelLarge),
+            Row(
+              children: [
+                Text('Ghost money', style: theme.textTheme.labelLarge),
+                const Spacer(),
+                IconButton(
+                  onPressed: _isDispensing ? null : _dispense,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
             const SizedBox(height: 6),
             Text(
-              '${formatCurrency(amount)} in notes looks like:',
-              style: Theme.of(context).textTheme.bodyMedium,
+              '${formatCurrency(widget.amount)} in notes looks like:',
+              style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 8),
-            Text(summary, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
+            Text(summary, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, c) {
+                final h = (c.maxWidth * 0.55).clamp(140.0, 200.0);
+                _noteStageWidth = c.maxWidth;
+                _noteStageHeight = h;
+                return SizedBox(
+                  height: h,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withOpacity(0.55),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 12,
+                            child: Center(
+                              child: Container(
+                                width: c.maxWidth.clamp(220.0, 320.0) * 0.6,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF263238),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: _isDispensing
+                                        ? const Color(0xFF1B5E20)
+                                        : const Color(0xFF455A64),
+                                    width: 2,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  _isDispensing ? 'DISPENSING' : 'CASH SLOT',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white,
+                                    letterSpacing: 1.4,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          ..._flyingNotes.map(
+                            (note) => _FlyingNoteWidget(
+                              note: note,
+                              color: _noteColor(note.value),
+                              stageWidth: _noteStageWidth,
+                              stageHeight: _noteStageHeight,
+                              onComplete: () {
+                                if (!mounted) return;
+                                setState(() => _flyingNotes.remove(note));
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
             Text(
               'Seeing the notes can make the spend feel real.',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FlyingNote {
+  final int value;
+  final Key key;
+  final double offset;
+
+  _FlyingNote({
+    required this.value,
+    required this.key,
+    this.offset = 0.0,
+  });
+}
+
+class _FlyingNoteWidget extends StatefulWidget {
+  final _FlyingNote note;
+  final Color color;
+  final double stageWidth;
+  final double stageHeight;
+  final VoidCallback onComplete;
+
+  const _FlyingNoteWidget({
+    required this.note,
+    required this.color,
+    required this.stageWidth,
+    required this.stageHeight,
+    required this.onComplete,
+  });
+
+  @override
+  State<_FlyingNoteWidget> createState() => _FlyingNoteWidgetState();
+}
+
+class _FlyingNoteWidgetState extends State<_FlyingNoteWidget>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _slide;
+  late final Animation<double> _fade;
+  late final Animation<double> _rotation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2100),
+    );
+
+    _slide = Tween<double>(begin: 0, end: -140).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+
+    _fade = Tween<double>(begin: 1, end: 0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.65, 1),
+      ),
+    );
+
+    _rotation = Tween<double>(begin: 0, end: 0.10).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
+    _controller.forward().then((_) => widget.onComplete());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) {
+        final left = (widget.stageWidth / 2) - 60 + widget.note.offset;
+        final bottom = 18 + _slide.value;
+        return Positioned(
+          left: left.isFinite ? left : 0,
+          bottom: bottom,
+          child: Opacity(
+            opacity: _fade.value,
+            child: Transform.rotate(
+              angle: _rotation.value,
+              child: Container(
+                width: 120,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.55),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    '₹${widget.note.value}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

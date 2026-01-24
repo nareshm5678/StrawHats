@@ -394,7 +394,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   gradient: LinearGradient(
                     colors: [
                       theme.colorScheme.outline.withOpacity(0.05),
-                      theme.colorScheme.surfaceVariant.withOpacity(0.02),
+                      theme.colorScheme.surfaceContainerHighest.withOpacity(0.02),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,

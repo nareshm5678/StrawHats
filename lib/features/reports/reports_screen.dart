@@ -533,7 +533,7 @@ class _ValuablesContent extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${formatted}×',
+                            '$formatted×',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: theme.colorScheme.secondary,
@@ -667,7 +667,7 @@ class _ReportsSection extends StatelessWidget {
                       const SizedBox(height: 6),
                       ...report.highlights
                           .map((line) => Text('• $line'))
-                          .toList(),
+                          ,
                     ],
                   ],
                 ),
@@ -749,7 +749,7 @@ class _WrappedSection extends StatelessWidget {
                       const SizedBox(height: 6),
                       ...wrapped.highlights
                           .map((line) => Text('• $line'))
-                          .toList(),
+                          ,
                     ],
                     if (wrapped.rituals.isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -758,7 +758,7 @@ class _WrappedSection extends StatelessWidget {
                       const SizedBox(height: 6),
                       ...wrapped.rituals
                           .map((line) => Text('• $line'))
-                          .toList(),
+                          ,
                     ],
                   ],
                 ),

@@ -473,7 +473,7 @@ class _CategoryBreakdownCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: slice.share,
                         minHeight: 8,
-                        backgroundColor: theme.colorScheme.surfaceVariant,
+                        backgroundColor: theme.colorScheme.surfaceContainerHighest,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           slice.category.color,
                         ),
@@ -498,6 +498,7 @@ class _WeeklyTrendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final textScale = MediaQuery.textScaleFactorOf(context);
     final maxValue = totals.isEmpty
         ? 0
         : totals.reduce((value, element) =>
@@ -514,6 +515,7 @@ class _WeeklyTrendCard extends StatelessWidget {
 
     final labels = ['W-3', 'W-2', 'W-1', 'This'];
     final values = totals.reversed.toList();
+    final chartHeight = (120.0 * textScale).clamp(120.0, 190.0);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -561,7 +563,7 @@ class _WeeklyTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 120,
+            height: chartHeight,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: values.asMap().entries.map((entry) {
@@ -601,10 +603,16 @@ class _WeeklyTrendCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        formatCompactCurrency(value),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.7),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            formatCompactCurrency(value),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color:
+                                  theme.colorScheme.onSurface.withOpacity(0.7),
+                            ),
+                          ),
                         ),
                       ),
                     ],

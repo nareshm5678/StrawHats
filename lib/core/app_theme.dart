@@ -29,7 +29,7 @@ class AppTheme {
       onTertiary: _ink,
       surface: _surface,
       onSurface: _ink,
-      surfaceVariant: _surfaceVariant,
+      surfaceContainerHighest: _surfaceVariant,
       onSurfaceVariant: _ink,
       outline: _outline,
       primaryContainer: _primaryContainer,
@@ -40,8 +40,6 @@ class AppTheme {
       onTertiaryContainer: _ink,
       error: _error,
       onError: Colors.white,
-      background: _surface,
-      onBackground: _ink,
       shadow: _shadow,
     );
 
@@ -95,16 +93,16 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: _surface,
         indicatorColor: _primaryContainer,
-        labelTextStyle: MaterialStateProperty.resolveWith(
+        labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => textTheme.labelLarge?.copyWith(
-            color: states.contains(MaterialState.selected)
+            color: states.contains(WidgetState.selected)
                 ? _primary
                 : _ink.withOpacity(0.7),
           ),
         ),
-        iconTheme: MaterialStateProperty.resolveWith(
+        iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            color: states.contains(MaterialState.selected)
+            color: states.contains(WidgetState.selected)
                 ? _primary
                 : _ink.withOpacity(0.7),
           ),

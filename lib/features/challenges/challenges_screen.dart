@@ -175,7 +175,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                         Container(
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceVariant.withOpacity(0.5),
+                            color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Icon(
@@ -293,7 +293,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                                 child: LinearProgressIndicator(
                                   value: progress,
                                   minHeight: 10,
-                                  backgroundColor: theme.colorScheme.surfaceVariant,
+                                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
                                   valueColor: AlwaysStoppedAnimation<Color>(
                                     challenge.status == ChallengeStatus.completed
                                         ? theme.colorScheme.secondary
@@ -521,7 +521,7 @@ class _ChallengeSheetState extends State<_ChallengeSheet> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<ChallengeType>(
-            value: _type,
+            initialValue: _type,
             decoration: const InputDecoration(labelText: 'Challenge type'),
             items: ChallengeType.values
                 .map(
@@ -539,7 +539,7 @@ class _ChallengeSheetState extends State<_ChallengeSheet> {
           const SizedBox(height: 12),
           if (showCategory)
             DropdownButtonFormField<SpendCategory>(
-              value: _category,
+              initialValue: _category,
               decoration: const InputDecoration(labelText: 'Category'),
               items: categories
                   .map(

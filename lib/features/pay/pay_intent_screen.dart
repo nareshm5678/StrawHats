@@ -188,7 +188,7 @@ class _PayIntentScreenState extends State<PayIntentScreen> {
                   decoration: InputDecoration(
                     hintText: 'merchant@upi',
                     filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                    fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -259,7 +259,7 @@ class _PayIntentScreenState extends State<PayIntentScreen> {
                   decoration: InputDecoration(
                     hintText: '0',
                     filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                    fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -329,7 +329,7 @@ class _PayIntentScreenState extends State<PayIntentScreen> {
                   decoration: InputDecoration(
                     hintText: 'What is this for?',
                     filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                    fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,

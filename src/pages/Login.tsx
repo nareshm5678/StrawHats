@@ -237,14 +237,14 @@ export default function Login() {
               <Shield className="h-9 w-9 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-white tracking-tight">SpendGuard</h1>
+              <h1 className="text-4xl font-bold text-white tracking-tight">SpendCeption</h1>
               <p className="text-white/60 font-medium">UPI Spending Awareness</p>
             </div>
           </div>
           
           <div className="space-y-8 max-w-lg">
             <h2 className="text-5xl font-bold text-white leading-tight">
-              Track every <span className="text-gradient-hero">rupee</span> you spend
+              Track every <span className="text-gradient-hero">money</span> you spend
             </h2>
             <p className="text-xl text-white/70 leading-relaxed">
               Smart nudges, micro-spend tracking, and spending challenges to build better money habits.
@@ -265,21 +265,6 @@ export default function Login() {
                 <span className="text-sm text-white font-medium">Budget Nudges</span>
               </div>
             </div>
-            
-            {/* Stats */}
-            <div className="grid grid-cols-2 gap-4 pt-4">
-              {[
-                { value: "₹2.5L+", label: "Saved by users" },
-                { value: "50K+", label: "Active users" },
-                { value: "99.9%", label: "Uptime" },
-                { value: "4.8★", label: "User rating" },
-              ].map((stat) => (
-                <div key={stat.label} className="bg-white/5 rounded-2xl p-5 backdrop-blur-sm border border-white/10">
-                  <p className="text-3xl font-bold text-white">{stat.value}</p>
-                  <p className="text-sm text-white/50 mt-1">{stat.label}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </div>
@@ -293,7 +278,7 @@ export default function Login() {
               <Shield className="h-7 w-7 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">SpendGuard</h1>
+              <h1 className="text-2xl font-bold text-foreground">SpendCeption</h1>
               <p className="text-xs text-muted-foreground">UPI Spending Awareness</p>
             </div>
           </div>

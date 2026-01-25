@@ -37,6 +37,30 @@ class RichNudgeService {
     return messages[_rand.nextInt(messages.length)];
   }
 
+  static Map<String, String> monthlyBudgetAlreadyExceededMsg(
+      double budget, double spent, double amount) {
+    final overBy = (spent - budget).clamp(0, double.infinity);
+    final newTotal = spent + amount;
+    final messages = [
+      {
+        'title': 'Already over budget ⚠️',
+        'message':
+            'You are already ₹${overBy.toStringAsFixed(0)} over your ₹${budget.toStringAsFixed(0)} monthly budget. This ₹${amount.toStringAsFixed(0)} payment will take you to ₹${newTotal.toStringAsFixed(0)}.',
+      },
+      {
+        'title': 'Budget exceeded 🚨',
+        'message':
+            'Your spending is already past ₹${budget.toStringAsFixed(0)}. Adding ₹${amount.toStringAsFixed(0)} increases the overage to ₹${(newTotal - budget).toStringAsFixed(0)}.',
+      },
+      {
+        'title': 'Pause & reflect 🧾',
+        'message':
+            'You’ve crossed your monthly limit. This payment will deepen the overspend to ₹${(newTotal - budget).toStringAsFixed(0)}. Proceed anyway?',
+      },
+    ];
+    return messages[_rand.nextInt(messages.length)];
+  }
+
   static Map<String, String> monthlyBudgetMsg(
       double budget, double spent, double amount) {
     final newTotal = spent + amount;
@@ -301,8 +325,15 @@ class RichNudgeService {
       }
     }
 
-    if (forceMonthlyBudget && monthlyBudget > 0 && spent + amount > monthlyBudget) {
-      final content = monthlyBudgetMsg(monthlyBudget, spent, amount);
+    if (forceMonthlyBudget && monthlyBudget > 0) {
+      final alreadyExceeded = spent >= monthlyBudget;
+      final willExceed = spent + amount > monthlyBudget;
+      if (!alreadyExceeded && !willExceed) {
+        // Not near or over budget; no monthly budget nudge needed.
+      } else {
+        final content = alreadyExceeded
+            ? monthlyBudgetAlreadyExceededMsg(monthlyBudget, spent, amount)
+            : monthlyBudgetMsg(monthlyBudget, spent, amount);
       final proceed = await showNudgeSheet(
         context,
         content: content,
@@ -319,6 +350,7 @@ class RichNudgeService {
       );
 
       if (!proceed) return NudgeCheckResult(proceed: false, blockedBy: 'MONTHLY_BUDGET');
+      }
     }
 
     if (forceDuplicate) {
@@ -386,9 +418,14 @@ class RichNudgeService {
             maxAmount: maxAmt,
             timeWindow: timeWindow,
           );
+          final threshold = freqThreshold <= 0 ? 1 : freqThreshold;
+          final countWithCurrent = count + 1;
+          final rangeLabel = range.isNotEmpty
+              ? range
+              : '₹${minAmt.toStringAsFixed(0)}-₹${maxAmt.toStringAsFixed(0)}';
 
-          if (count >= freqThreshold) {
-            final content = microSpendMsg(count, range, amount);
+          if (countWithCurrent >= threshold) {
+            final content = microSpendMsg(countWithCurrent, rangeLabel, amount);
             final proceed = await showNudgeSheet(
               context,
               content: content,

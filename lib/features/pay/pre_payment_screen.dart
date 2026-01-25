@@ -537,6 +537,10 @@ class _GhostMoneyCardState extends State<_GhostMoneyCard>
     final summary = widget.breakdown
         .map((item) => '${item.count}×₹${item.denomination}')
         .join(' + ');
+    final totalNotes = widget.breakdown.fold<int>(
+      0,
+      (sum, item) => sum + item.count,
+    );
 
     return Card(
       child: Padding(
@@ -561,7 +565,69 @@ class _GhostMoneyCardState extends State<_GhostMoneyCard>
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 8),
-            Text(summary, style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    summary,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$totalNotes notes',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: widget.breakdown
+                  .map(
+                    (item) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _noteColor(item.denomination).withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _noteColor(item.denomination).withOpacity(0.45),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: _noteColor(item.denomination),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '₹${item.denomination} × ${item.count}',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, c) {
@@ -628,7 +694,9 @@ class _GhostMoneyCardState extends State<_GhostMoneyCard>
             ),
             const SizedBox(height: 8),
             Text(
-              'Seeing the notes can make the spend feel real.',
+              _isDispensing
+                  ? 'Dispensing notes...'
+                  : 'Seeing the notes can make the spend feel real. Tap refresh to replay.',
               style: theme.textTheme.bodySmall,
             ),
           ],

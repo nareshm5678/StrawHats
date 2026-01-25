@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Allow authenticated users to create their own user document
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Allow authenticated users to create their own budget document  
+    match /budgets/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Allow authenticated users to create documents with their UID as prefix
+    match /{document}/{docId} {
+      allow read, write: if isSignedIn() && docId.startsWith(request.auth.uid + '_');
+    }
+  }
+}

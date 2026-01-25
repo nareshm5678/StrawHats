@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, XCircle, Filter } from "lucide-react";
-import { Badge } from "@/components/ui/StatusBadge";
+import { Badge } from "../components/ui/StatusBadge";
 import { nudgesLog } from "@/data/mockData";
 import { cn } from "@/lib/utils";
 import { auth, db } from "@/firebase/firebase";

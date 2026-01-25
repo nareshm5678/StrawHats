@@ -143,7 +143,9 @@ def get_latest_transactions(user_id: str, limit: int = 10) -> str:
         for doc in query.stream():
             d = doc.to_dict()
 
-            dt = _safe_datetime(d.get("date"))
+            dat = d.get("date") or d.get("createdAt")
+
+            dt = _safe_datetime(dat)
             if not dt:
                 continue
 
@@ -164,10 +166,12 @@ def get_latest_transactions(user_id: str, limit: int = 10) -> str:
             # Category-wise tracking
             category_totals[category] = category_totals.get(category, 0) + amt
 
+            receiver = d.get("receiver") or d.get("merchantName") or ""
+
             txns.append({
                 "amount": amt,
                 "category": category,
-                "receiver": d.get("receiver", ""),
+                "receiver": receiver,
                 "date": dt.strftime("%Y-%m-%d %H:%M"),
                 "_sort": dt.timestamp()
             })
